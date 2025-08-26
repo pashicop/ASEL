@@ -225,6 +225,7 @@ def main():
                 pt.sleep(1)
                 pt.show()
         elif command == '11':
+            i = 0
             while True:
                 try:
                     response = requests.post(url, timeout=1, json=status)
@@ -237,16 +238,28 @@ def main():
                             r_status: dict = json.loads(response.text)
                             alarm = r_status.get('drone_alarm')
                             if alarm is not None:
-                                print(alarm)
+                                if alarm == 0:
+                                    i += 1
+                                    if i == 20:
+                                        i = 0
+                                        print(alarm)
+                                    else:
+                                        print(alarm, end=" ")
                                 if alarm == 1:
-                                    print(r_status.get('drone_list'))
-                                    r_jam_on = requests.get(jam_host_on)
-                                    if r_jam_on and r_jam_on.status_code == 200:
-                                        print('Подавление включено')
-                                        sleep(3)
-                                        r_jam_off = requests.get(jam_host_off)
-                                        if r_jam_off:
-                                            print("Подавление выключено")
+                                    i = 0
+                                    print('\nДрон обнаружен!!')
+                                    drones = r_status.get('drone_list')
+                                    for drone in drones:
+                                        print(drone)
+                                    # print(r_status.get('drone_list'))
+
+                                    # r_jam_on = requests.get(jam_host_on)
+                                    # if r_jam_on and r_jam_on.status_code == 200:
+                                    #     print('Подавление включено')
+                                    #     sleep(3)
+                                    #     r_jam_off = requests.get(jam_host_off)
+                                    #     if r_jam_off:
+                                    #         print("Подавление выключено")
                 except requests.exceptions.Timeout:
                     print("Время запроса вышло. Проверьте соединение...")
                 except requests.exceptions.RequestException as e:
