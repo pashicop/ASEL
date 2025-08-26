@@ -44,6 +44,19 @@ def set_del_freq(freq: int):
     return out_freq
 
 
+def jamming(set=False):
+    if set:
+        r_jam_on = requests.get(jam_host_on)
+        if r_jam_on and r_jam_on.status_code == 200:
+            print('Подавление включено')
+            sleep(3)
+            r_jam_off = requests.get(jam_host_off)
+            if r_jam_off:
+                print("Подавление выключено")
+    else:
+        pass
+
+
 def main():
     while True:
         response = False
@@ -252,14 +265,7 @@ def main():
                                     for drone in drones:
                                         print(drone)
                                     # print(r_status.get('drone_list'))
-
-                                    # r_jam_on = requests.get(jam_host_on)
-                                    # if r_jam_on and r_jam_on.status_code == 200:
-                                    #     print('Подавление включено')
-                                    #     sleep(3)
-                                    #     r_jam_off = requests.get(jam_host_off)
-                                    #     if r_jam_off:
-                                    #         print("Подавление выключено")
+                                    jamming()
                 except requests.exceptions.Timeout:
                     print("Время запроса вышло. Проверьте соединение...")
                 except requests.exceptions.RequestException as e:
