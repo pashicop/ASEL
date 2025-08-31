@@ -258,14 +258,16 @@ def main():
                                         print(alarm)
                                     else:
                                         print(alarm, end=" ")
-                                if alarm == 1:
+                                elif alarm == 1:
                                     i = 0
                                     print('\nДрон обнаружен!!')
                                     drones = r_status.get('drone_list')
                                     for drone in drones:
                                         print(drone)
-                                    # print(r_status.get('drone_list'))
+                                    # Нужно поставить параметр в True, чтобы jamming отработал
                                     jamming()
+                                else:
+                                    print(f'Неизвестная опасность - {alarm}')
                 except requests.exceptions.Timeout:
                     print("Время запроса вышло. Проверьте соединение...")
                 except requests.exceptions.RequestException as e:
