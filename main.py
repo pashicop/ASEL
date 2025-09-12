@@ -1,3 +1,4 @@
+import datetime
 from csv import excel
 from time import sleep
 
@@ -5,13 +6,21 @@ import requests
 import json
 import matplotlib.pyplot as plt
 import plotext as pt
+import paho.mqtt.client as mqtt
 import numpy as np
 import random
 
 
+broker = 'localhost'
+port = 1883
+topic = 'test/topic'
+username = 'asel2'
+password = 'asel2'
+
 jam_host_on = "http://10.1.6.48/update?output=4&state=1"
 jam_host_off = "http://10.1.6.48/update?output=4&state=0"
-url = "http://192.168.2.12/APP/api/"
+# url = "http://192.168.2.12/APP/api/"
+url = "http://10.1.4.64/APP/api/"
 info = {"a": "info"}
 status = {"a": "stat"}
 hist = {"a": "hist"}
@@ -55,6 +64,14 @@ def jamming(set=False):
                 print("Подавление выключено")
     else:
         pass
+
+
+def on_connect(sub_client, userdata, flags, rc, properties):
+    print("подключение")
+    if rc == 0:
+        print("Подключился к брокеру")
+    else:
+        print(f'Ошибка подключения к брокеру - {rc}')
 
 
 def main():
@@ -241,6 +258,12 @@ def main():
             i = 0
             while True:
                 try:
+                    mqttc = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="aSel",
+                                        clean_session=True)
+                    mqttc.username_pw_set(username, password)
+                    mqttc.on_connect = on_connect
+                    mqttc.connect(broker, port)
+                    topic_drone = "test/drone"
                     response = requests.post(url, timeout=1, json=status)
                     if response:
                         if response.status_code != 200:
@@ -248,33 +271,56 @@ def main():
                         if response.text:
                             # print(f'Текст: {json.dumps(json.loads(response.text), indent=4)}')
                             # print(json.loads(response.text))
-                            r_status: dict = json.loads(response.text)
-                            alarm = r_status.get('drone_alarm')
-                            if alarm is not None:
-                                if alarm == 0:
-                                    i += 1
-                                    if i == 20:
+                            test = False
+                            if test:
+                                test_drones = []
+                                for i in range(random.randint(2, 5)):
+                                    test_drones.append({
+                                        "type": random.choice(["DJI", "Autel", "FPV", "Неизвестно"]),
+                                        "freq": random.randint(400,6000),
+                                        "rssi": random.randint(1500, 3000),
+                                        "time": random.randint (1000, 30000),
+                                        "cnt": random.randint(1, 30)})
+                                r_status = {"drone_alarm": 1, "temp": 54, "power": 29.6, "uptime": 29350, "wlcnt": 0,
+                                            "out1": 1, "drone_list": test_drones}
+                                try:
+                                    mqttc.publish(topic_drone, json.dumps(r_status))
+                                    print(f'{datetime.datetime.now()} - Отправил инфо')
+                                except Exception as e:
+                                    print(e)
+                            else:
+                                r_status: dict = json.loads(response.text)
+                                alarm = r_status.get('drone_alarm')
+                                if alarm is not None:
+                                    if alarm == 0:
+                                        i += 1
+                                        if i == 20:
+                                            i = 0
+                                            print(alarm)
+                                        else:
+                                            print(alarm, end=" ")
+                                    elif alarm == 1:
                                         i = 0
-                                        print(alarm)
+                                        print('\nДрон обнаружен!!')
+                                        drones = r_status.get('drone_list')
+                                        for drone in drones:
+                                            print(drone)
+                                        # Нужно поставить параметр в True, чтобы jamming отработал
+                                        jamming()
+                                        try:
+                                            mqttc.publish(topic_drone, json.dumps(r_status))
+                                            # mqttc.disconnect()
+                                        except Exception as e:
+                                            print(e)
                                     else:
-                                        print(alarm, end=" ")
-                                elif alarm == 1:
-                                    i = 0
-                                    print('\nДрон обнаружен!!')
-                                    drones = r_status.get('drone_list')
-                                    for drone in drones:
-                                        print(drone)
-                                    # Нужно поставить параметр в True, чтобы jamming отработал
-                                    jamming()
-                                else:
-                                    print(f'Неизвестная опасность - {alarm}')
+                                        print(f'Неизвестная опасность - {alarm}')
                 except requests.exceptions.Timeout:
                     print("Время запроса вышло. Проверьте соединение...")
                 except requests.exceptions.RequestException as e:
                     print(e)
                 except Exception as e:
                     print(e)
-                sleep(1)
+                sleep(10)
         elif command == '0':
             break
         else:
